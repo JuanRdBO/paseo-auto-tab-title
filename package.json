@@ -1,0 +1,36 @@
+{
+  "name": "auto-tab-title",
+  "version": "1.0.0",
+  "description": "Short, meaningful Paseo agent tab names from DeepSeek or any OpenAI-compatible model, instead of the truncated first prompt.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JuanRdBO/paseo-auto-tab-title.git"
+  },
+  "type": "module",
+  "files": [
+    "paseo-plugin.json",
+    "OVERVIEW.md",
+    "README.md",
+    "LICENSE",
+    "index.client.tsx",
+    "index.server.ts",
+    "client/",
+    "server/",
+    "shared/",
+    "media/"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test server/title.test.ts"
+  },
+  "devDependencies": {
+    "@getpaseo/plugin": "0.20.1",
+    "@types/node": "^26.6.11",
+    "@types/react": "~19.2.0",
+    "react": "19.1.0",
+    "react-native": "0.81.5",
+    "typescript": "^5.9.3",
+    "zod": "^4.4.3"
+  }
+}
