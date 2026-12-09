@@ -27,9 +27,19 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 /** Keyed by revision: a save remounts it with the saved values, and unsaved edits survive re-renders. */
 function Editor({ settings }: { settings: ReadySettings }) {
   const [draft, setDraft] = useState(settings.values);
+  const [maxLength, setMaxLength] = useState(String(settings.values.maxTitleLength));
+  const [maxLengthError, setMaxLengthError] = useState<string | null>(null);
   const set = <Key extends keyof Values>(key: Key) => (value: Values[Key]) =>
     setDraft((current) => ({ ...current, [key]: value }));
-  const save = useCallback(() => void settings.save(draft, settings.revision), [draft, settings]);
+  const save = useCallback(() => {
+    const parsed = Number(maxLength.trim());
+    if (!/^\d+$/.test(maxLength.trim()) || parsed < 10 || parsed > 60) {
+      setMaxLengthError("Enter a whole number from 10 to 60.");
+      return;
+    }
+    setMaxLengthError(null);
+    void settings.save({ ...draft, maxTitleLength: parsed }, settings.revision);
+  }, [draft, maxLength, settings]);
   const disabled = settings.saving;
 
   return (
@@ -65,6 +75,15 @@ function Editor({ settings }: { settings: ReadySettings }) {
         placeholder="https://api.deepseek.com"
         initialValue={draft.baseUrl}
         onChangeText={set("baseUrl")}
+        disabled={disabled}
+      />
+      <SettingsInput
+        label="Max title length"
+        hint="Characters (10–60). Default 18 fits narrow Paseo tabs without clipping."
+        placeholder="18"
+        initialValue={maxLength}
+        onChangeText={setMaxLength}
+        error={maxLengthError}
         disabled={disabled}
       />
       <SettingsAction

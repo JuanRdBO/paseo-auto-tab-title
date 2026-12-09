@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { keyStatusRpc, renameRpc, testRpc } from "../shared/rpc.ts";
 import { autoTabTitleSettings } from "../shared/settings.ts";
 import {
+  DEFAULT_MAX_TITLE,
   NAMED_KEY,
   isDeepSeekHost,
   resolveApiKey,
@@ -53,16 +54,43 @@ test("shouldAutoRename keeps custom names and replaces provisional ones", () => 
 
 test("sanitizeGeneratedTitle cleans model output", () => {
   assert.equal(sanitizeGeneratedTitle('"Paseo Tab Namer"'), "Paseo Tab Namer");
-  assert.equal(sanitizeGeneratedTitle("**Title:** `DeepSeek` Tab Plugin."), "DeepSeek Tab Plugin");
+  assert.equal(sanitizeGeneratedTitle("**Title:** `DeepSeek` Tab Plugin.", 40), "DeepSeek Tab Plugin");
   assert.equal(sanitizeGeneratedTitle("Title: Fix login redirect..."), "Fix login redirect");
   assert.equal(sanitizeGeneratedTitle("--rm -rf build cache:"), "rm -rf build cache");
-  assert.equal(sanitizeGeneratedTitle("# Sidebar archive guard\nextra line"), "Sidebar archive guard");
+  assert.equal(sanitizeGeneratedTitle("# Sidebar archive guard\nextra line", 40), "Sidebar archive guard");
   assert.equal(sanitizeGeneratedTitle("   \n  "), null);
   assert.equal(sanitizeGeneratedTitle('"..."'), null);
   const clamped = sanitizeGeneratedTitle("Workstream sidebar archive confirmation guard rollout");
   assert.equal(clamped, "Workstream sidebar");
-  assert.ok(clamped!.length <= 22);
-  assert.ok(sanitizeGeneratedTitle("x".repeat(80))!.length <= 22);
+  assert.ok(clamped!.length <= DEFAULT_MAX_TITLE);
+  assert.ok(sanitizeGeneratedTitle("x".repeat(80))!.length <= DEFAULT_MAX_TITLE);
+});
+
+test("sanitizeGeneratedTitle clamps to a custom max length at a word boundary", () => {
+  assert.equal(DEFAULT_MAX_TITLE, 18);
+  const long = "Test launch message rollout plan";
+  assert.equal(sanitizeGeneratedTitle(long, 16), "Test launch");
+  assert.equal(sanitizeGeneratedTitle(long, 18), "Test launch");
+  assert.equal(sanitizeGeneratedTitle(long, 19), "Test launch message");
+  assert.equal(sanitizeGeneratedTitle(long, 40), long);
+  assert.equal(sanitizeGeneratedTitle("Refusal fic check", 18), "Refusal fic check");
+  assert.equal(sanitizeGeneratedTitle("x".repeat(80), 16), "x".repeat(16));
+});
+
+test("settings default maxTitleLength to 18 and keep it within 10-60", () => {
+  const parse = (extra: object) => autoTabTitleSettings.schema.safeParse(extra);
+  const saved = parse({ enabled: true, model: "deepseek-flash" });
+  assert.equal(saved.success && saved.data.maxTitleLength, 18);
+  for (const ok of [10, 60]) assert.equal(parse({ maxTitleLength: ok }).success, true, String(ok));
+  for (const bad of [9, 61, 18.5]) assert.equal(parse({ maxTitleLength: bad }).success, false, String(bad));
+});
+
+test("renameArgs clamps the title to the given max length", () => {
+  const id = "00000000-0000-4000-8000-000000000001";
+  const name = (maxLength?: number) => renameArgs(id, "Test launch message rollout", "/h", maxLength)[2];
+  assert.equal(name(), "--name=Test launch");
+  assert.equal(name(19), "--name=Test launch message");
+  assert.equal(name(40), "--name=Test launch message rollout");
 });
 
 test("hostile agent IDs are rejected by the RPC and the CLI wrapper", () => {

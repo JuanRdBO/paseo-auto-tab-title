@@ -7,7 +7,7 @@ import { promisify } from "node:util";
 import { AGENT_ID } from "../shared/rpc.ts";
 
 export const NAMED_KEY = "auto-tab-title.named";
-const MAX_TITLE = 22;
+export const DEFAULT_MAX_TITLE = 18;
 const MAX_PROMPT = 1200;
 
 /** Paseo's provisional title: first non-empty line, whitespace collapsed, first 60 chars. */
@@ -49,7 +49,7 @@ export function shouldAutoRename(
   });
 }
 
-export function sanitizeGeneratedTitle(raw: string): string | null {
+export function sanitizeGeneratedTitle(raw: string, maxLength = DEFAULT_MAX_TITLE): string | null {
   const line = raw
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -64,27 +64,34 @@ export function sanitizeGeneratedTitle(raw: string): string | null {
     .replace(/[`"“”*]/g, "")
     .replace(/\s+/g, " ");
   title = strip(title);
-  if (title.length > MAX_TITLE) {
-    const cut = title.slice(0, MAX_TITLE + 1);
+  if (title.length > maxLength) {
+    const cut = title.slice(0, maxLength + 1);
     const space = cut.lastIndexOf(" ");
-    title = strip(space > 0 ? cut.slice(0, space) : cut.slice(0, MAX_TITLE));
+    title = strip(space > 0 ? cut.slice(0, space) : cut.slice(0, maxLength));
   }
   return title || null;
 }
 
-const SYSTEM_PROMPT = [
-  "You name very narrow chat tabs. Reply with a 1-3 word label (at most 20 characters)",
-  "that captures the core topic so the user recognizes it at a glance without truncation.",
-  "Examples: Sidebar plugin, DeepInfra outage, Data privacy, Login redirect fix, Disk at 93%.",
-  "Rules: no quotes, no markdown, no trailing punctuation, no filler words",
-  '(never use "question", "help", "task", "request", "chat", "discussion", "general").',
-  "Reply with the label only.",
-].join(" ");
+export function systemPrompt(maxLength: number): string {
+  const label =
+    maxLength <= 20
+      ? `a 1-3 word ultra-short label (at most ${maxLength} characters)`
+      : `a 2-4 short word label (at most ${maxLength} characters)`;
+  return [
+    `You name very narrow chat tabs. Reply with ${label}`,
+    "that captures the core topic so the user recognizes it at a glance without truncation.",
+    "Examples: Sidebar plugin, DeepInfra outage, 5-armed flag, Login redirect fix, Disk at 93%.",
+    "Rules: no quotes, no markdown, no trailing punctuation, no filler words",
+    '(never use "question", "help", "task", "request", "chat", "discussion", "general").',
+    "Reply with the label only.",
+  ].join(" ");
+}
 
 export interface DeepSeekConfig {
   apiKey: string;
   baseUrl: string;
   model: string;
+  maxTitleLength?: number;
 }
 
 export async function generateTitleWithDeepSeek(text: string, config: DeepSeekConfig): Promise<string | null> {
@@ -100,17 +107,18 @@ export async function generateTitleWithDeepSeek(text: string, config: DeepSeekCo
 }
 
 async function requestTitle(text: string, config: DeepSeekConfig, signal: AbortSignal): Promise<string | null> {
+  const maxLength = config.maxTitleLength ?? DEFAULT_MAX_TITLE;
   const response = await fetch(`${config.baseUrl.replace(/\/+$/, "")}/chat/completions`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${config.apiKey}` },
     body: JSON.stringify({
       model: config.model,
       temperature: 0.2,
-      max_tokens: 16,
+      max_tokens: Math.min(32, Math.max(12, Math.ceil(maxLength * 0.8))),
       // deepseek-flash reasons by default and would spend every token thinking. Other endpoints may reject the field.
       ...(isDeepSeekHost(config.baseUrl) ? { thinking: { type: "disabled" } } : {}),
       messages: [
-        { role: "system", content: SYSTEM_PROMPT },
+        { role: "system", content: systemPrompt(maxLength) },
         { role: "user", content: text },
       ],
     }),
@@ -118,7 +126,7 @@ async function requestTitle(text: string, config: DeepSeekConfig, signal: AbortS
   });
   if (!response.ok) throw new Error(`API returned HTTP ${response.status}`);
   const body = (await response.json()) as { choices?: { message?: { content?: string } }[] };
-  return sanitizeGeneratedTitle(body.choices?.[0]?.message?.content ?? "");
+  return sanitizeGeneratedTitle(body.choices?.[0]?.message?.content ?? "", maxLength);
 }
 
 export function isDeepSeekHost(baseUrl: string): boolean {
@@ -161,13 +169,18 @@ function paseoBin(): string {
 }
 
 /** Argv for `paseo agent update`. Throws on an ID or title that could be read as anything else. */
-export function renameArgs(agentId: string, title: string, home = process.env.PASEO_HOME): string[] {
+export function renameArgs(
+  agentId: string,
+  title: string,
+  home = process.env.PASEO_HOME,
+  maxLength = DEFAULT_MAX_TITLE,
+): string[] {
   if (!AGENT_ID.test(agentId)) throw new Error("Invalid agent ID");
-  const safe = sanitizeGeneratedTitle(title);
+  const safe = sanitizeGeneratedTitle(title, maxLength);
   if (!safe) throw new Error("Empty title");
   return ["agent", "update", `--name=${safe}`, ...(home ? ["--home", home] : []), "--", agentId];
 }
 
-export async function renameAgentViaCli(agentId: string, title: string): Promise<void> {
-  await promisify(execFile)(paseoBin(), renameArgs(agentId, title), { timeout: 8000 });
+export async function renameAgentViaCli(agentId: string, title: string, maxLength = DEFAULT_MAX_TITLE): Promise<void> {
+  await promisify(execFile)(paseoBin(), renameArgs(agentId, title, undefined, maxLength), { timeout: 8000 });
 }

@@ -20,6 +20,8 @@ export const autoTabTitleSettings = defineSettings({
       .default("https://api.deepseek.com"),
     model: z.string().min(1).default("deepseek-flash"),
     renameWorkspace: z.boolean().default(true),
+    /** Longest tab title, in characters. 18 fits a narrow Paseo tab without clipping. */
+    maxTitleLength: z.number().int().min(10).max(60).default(18),
   }),
 });
 

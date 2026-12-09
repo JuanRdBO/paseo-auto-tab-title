@@ -76,9 +76,14 @@ export default function contribute(server: PluginServerContext) {
         return null;
       }
       const started = Date.now();
-      const title = await generateTitleWithDeepSeek(input, { apiKey, baseUrl: config.baseUrl, model: config.model });
+      const title = await generateTitleWithDeepSeek(input, {
+        apiKey,
+        baseUrl: config.baseUrl,
+        model: config.model,
+        maxTitleLength: config.maxTitleLength,
+      });
       if (!title) return null;
-      await renameAgentViaCli(agent.id, title);
+      await renameAgentViaCli(agent.id, title, config.maxTitleLength);
       await paseo.agents.ref(agent.id).setMetadata({ [NAMED_KEY]: title });
       console.log(`auto-tab-title: ${agent.id} -> "${title}" (${phase}, ${Date.now() - started}ms)`);
 
@@ -131,6 +136,7 @@ export default function contribute(server: PluginServerContext) {
         apiKey: key,
         baseUrl: config.baseUrl,
         model: config.model,
+        maxTitleLength: config.maxTitleLength,
       });
       if (!title) return { ok: false as const, error: "The model returned an empty title" };
       return { ok: true as const, title, ms: Date.now() - started };

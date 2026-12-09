@@ -16,6 +16,8 @@ Requires Paseo 0.20.0 or later. Developed and tested on macOS.
 
 Open Settings, then Auto Tab Title, and paste a DeepSeek API key. To use another provider, also set the model and the API base URL. Test connection sends one sample prompt and shows the result.
 
+**Max title length** (10–60 characters, default 18) sets the longest name the plugin will give a tab.
+
 Without a key in settings, and only when the base URL is a DeepSeek host, the plugin uses `DEEPSEEK_API_KEY` from the daemon's environment, then `~/.paseo/providers/deepseek.env.json`. The settings screen shows which source is in use.
 
 ## Commands

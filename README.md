@@ -17,6 +17,7 @@ https://raw.githubusercontent.com/JuanRdBO/paseo-auto-tab-title/main/media/demo.
 - Ignores the history summary in tabs moved with "Continue in new tab".
 - Optionally renames workspaces that still show the first-prompt prefix.
 - Settings screen with key status, Test connection, and Rename existing truncated tabs.
+- **Max title length** in Settings (10–60 characters, default 18) keeps names inside narrow tabs.
 
 ## Install
 
