@@ -1,6 +1,6 @@
 {
   "name": "auto-tab-title",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Short, meaningful Paseo agent tab names from DeepSeek or any OpenAI-compatible model, instead of the truncated first prompt.",
   "license": "MIT",
   "repository": {

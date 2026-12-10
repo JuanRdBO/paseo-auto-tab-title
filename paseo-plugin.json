@@ -1,8 +1,13 @@
 {
   "id": "auto-tab-title",
   "name": "Auto Tab Title",
-  "description": "Short, meaningful agent tab names from DeepSeek or any OpenAI-compatible model, instead of the truncated first prompt.",
-  "media": ["media/demo.mp4", "media/preview.png"],
+  "description": "Short, meaningful tab titles via DeepSeek or any OpenAI-compatible model.",
+  "icon": "media/icon.png",
+  "media": [
+    "media/demo.mp4",
+    "media/cover.png",
+    "media/preview.png"
+  ],
   "requirements": {
     "paseo": ">=0.20.0"
   }
